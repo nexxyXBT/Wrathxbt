@@ -1,0 +1,249 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none;
+    background-color: #180203;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    height: 100dvh;
+    background-color: #180203;
+    overscroll-behavior: none;
+  }
+
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+
+  button,
+  [role='button'],
+  .drag-handle,
+  .no-select {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+/* Responsive Crimson Art Collage Background */
+.wrath-bg {
+  background-color: #1d0204;
+  background-image: url('/assets/bg-red-mobile.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+@media (min-width: 768px) {
+  .wrath-bg {
+    background-image: url('/assets/bg-red-desktop.jpg');
+  }
+}
+
+.safe-shell {
+  min-height: 100svh;
+  height: 100dvh;
+  padding-top: max(1.5rem, env(safe-area-inset-top, 0px));
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(1.25rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
+}
+
+.wrath-slash {
+  position: relative;
+  display: inline-block;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-shadow:
+    0 4px 24px rgba(0, 0, 0, 0.92),
+    0 0 32px rgba(130, 8, 16, 0.45);
+}
+
+.wrath-slash::after {
+  content: '';
+  position: absolute;
+  left: -3%;
+  right: -3%;
+  top: 52%;
+  height: 3px;
+  background: #240204;
+  transform: rotate(-2.6deg);
+  pointer-events: none;
+}
+
+/* Full-bleed borderless dark crypt void (NO square box / NO trapped modal card) */
+.crypt-void {
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    rgba(28, 3, 6, 0.82) 0%,
+    rgba(10, 1, 3, 0.92) 55%,
+    rgba(4, 0, 1, 0.97) 100%
+  );
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .crypt-void {
+    background: #0a0102;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Tactile press feedback (160ms ease-out) + pointer-fine hover gating */
+.hud-btn {
+  transition:
+    transform 160ms var(--ease-out),
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease;
+}
+
+.hud-btn:active {
+  transform: scale(0.97);
+}
+
+.coffin-trigger {
+  transition:
+    transform 160ms var(--ease-out),
+    filter 220ms ease;
+}
+
+.coffin-trigger:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .coffin-trigger:hover {
+    transform: translateY(-4px);
+    filter: brightness(1.08);
+  }
+  .crypt-nav-btn:hover:not(:disabled) {
+    background-color: rgba(160, 16, 26, 0.26);
+    border-color: rgba(255, 160, 165, 0.32);
+    color: #ffffff;
+  }
+  .crypt-cta:hover {
+    background-color: #a60d18;
+    border-color: rgba(255, 190, 190, 0.35);
+  }
+}
+
+/* Blur-masked crossfade for active project metadata */
+@keyframes metaSwap {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0px);
+    transform: translateY(0);
+  }
+}
+
+.meta-swap {
+  animation: metaSwap 220ms var(--ease-out) both;
+}
+
+/* Hero initial arrival choreography */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-lead {
+  animation: heroRise 480ms var(--ease-out) both;
+}
+
+.hero-support {
+  animation: heroRise 420ms var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* Borderless overlay transitions (interruptible CSS transitions) */
+.void-overlay {
+  transition:
+    opacity 280ms var(--ease-out),
+    transform 360ms var(--ease-out);
+  will-change: opacity, transform;
+}
+
+.void-overlay[data-swiping='true'] {
+  transition: none !important;
+}
+
+/* Subtle pulsing ring for active WRATH voice */
+@keyframes voicePulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.voice-dot {
+  animation: voicePulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-lead,
+  .hero-support,
+  .meta-swap,
+  .voice-dot {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  .void-overlay {
+    transition: opacity 180ms ease;
+  }
+  .coffin-trigger,
+  .hud-btn {
+    transition: opacity 160ms ease, color 160ms ease;
+  }
+  .coffin-trigger:hover,
+  .coffin-trigger:active,
+  .hud-btn:active {
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes cursorBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.animate-cursor {
+  animation: cursorBlink 1s step-end infinite;
+}
