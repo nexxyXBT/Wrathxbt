@@ -99,7 +99,7 @@ export class WrathVoiceEngine {
 
       const crackTimes = [0, 0.042, 0.095];
       const crackFreqs = [1650, 1280, 960];
-      const crackGains = [0.28, 0.18, 0.12];
+      const crackGains = [0.28, 0.18, 0.08];
 
       for (let k = 0; k < crackTimes.length; k++) {
         const dur = 0.09;
@@ -215,14 +215,14 @@ export class WrathVoiceEngine {
     const lowShelf = ctx.createBiquadFilter();
     lowShelf.type = 'lowshelf';
     lowShelf.frequency.value = 185;
-    lowShelf.gain.value = 8.5;
+    lowShelf.gain.value = 6.0;
 
     const highCut = ctx.createBiquadFilter();
     highCut.type = 'lowpass';
-    highCut.frequency.value = 3650;
+    highCut.frequency.value = 4100;
 
     const shaper = ctx.createWaveShaper();
-    shaper.curve = createGritCurve(34);
+    shaper.curve = createGritCurve(20);
     shaper.oversample = '2x';
 
     if (!this.impulseCache) {
@@ -234,7 +234,7 @@ export class WrathVoiceEngine {
     const dryGain = ctx.createGain();
     dryGain.gain.value = 0.84;
     const wetGain = ctx.createGain();
-    wetGain.gain.value = 0.48;
+    wetGain.gain.value = 0.42;
 
     lowShelf.connect(highCut);
     highCut.connect(shaper);
@@ -248,20 +248,20 @@ export class WrathVoiceEngine {
     // Layer 1: Primary snarling slowed baritone (0.81x)
     const mainVoice = ctx.createBufferSource();
     mainVoice.buffer = decoded;
-    mainVoice.playbackRate.value = 0.81;
+    mainVoice.playbackRate.value = 0.84;
     mainVoice.connect(lowShelf);
 
     // Layer 2: Heavier demonic sub-octave shadow whisper (0.68x, 22ms pre-delay)
     const shadowVoice = ctx.createBufferSource();
     shadowVoice.buffer = decoded;
-    shadowVoice.playbackRate.value = 0.68;
+    shadowVoice.playbackRate.value = 0.71;
 
     const shadowFilter = ctx.createBiquadFilter();
     shadowFilter.type = 'lowpass';
     shadowFilter.frequency.value = 420;
 
     const shadowGain = ctx.createGain();
-    shadowGain.gain.value = 0.58;
+    shadowGain.gain.value = 0.45;
 
     shadowVoice.connect(shadowFilter);
     shadowFilter.connect(shadowGain);
@@ -271,16 +271,16 @@ export class WrathVoiceEngine {
     // Sub-bass wrath rumble underneath the spoken line
     const droneOsc = ctx.createOscillator();
     droneOsc.type = 'sawtooth';
-    droneOsc.frequency.value = 41;
+    droneOsc.frequency.value = 45;
     const droneFilter = ctx.createBiquadFilter();
     droneFilter.type = 'lowpass';
     droneFilter.frequency.value = 125;
     const droneGain = ctx.createGain();
-    const estDuration = decoded.duration / 0.81;
+    const estDuration = decoded.duration / 0.84;
     const now = ctx.currentTime;
     droneGain.gain.setValueAtTime(0.001, now);
-    droneGain.gain.exponentialRampToValueAtTime(0.12, now + 0.35);
-    droneGain.gain.setValueAtTime(0.12, now + Math.max(0.5, estDuration - 0.45));
+    droneGain.gain.exponentialRampToValueAtTime(0.08, now + 0.35);
+    droneGain.gain.setValueAtTime(0.08, now + Math.max(0.5, estDuration - 0.45));
     droneGain.gain.exponentialRampToValueAtTime(0.0001, now + estDuration + 0.9);
 
     droneOsc.connect(droneFilter);
