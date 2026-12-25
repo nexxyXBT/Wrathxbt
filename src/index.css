@@ -286,3 +286,53 @@
     transform: none;
   }
 }
+
+/* Skull Entry Gate (flat dark obsidian ground, GPU-only shatter physics) */
+.skull-gate {
+  background-color: #090406;
+  transition: opacity 340ms var(--ease-out);
+}
+
+.skull-gate-exit {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.skull-btn {
+  transition: transform 140ms var(--ease-out);
+}
+
+.skull-btn:active,
+.skull-cracking {
+  transform: scale(0.95);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skull-btn:hover:not(.skull-cracking) {
+    transform: scale(1.03);
+  }
+}
+
+.skull-shard {
+  transition:
+    transform 380ms var(--ease-out),
+    opacity 320ms var(--ease-out);
+  will-change: transform, opacity;
+}
+
+.skull-shard.shard-out {
+  transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0) rotate(var(--rot, 0deg));
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skull-gate {
+    transition: opacity 180ms ease;
+  }
+  .skull-btn:hover,
+  .skull-btn:active,
+  .skull-cracking,
+  .skull-shard.shard-out {
+    transform: none;
+  }
+}

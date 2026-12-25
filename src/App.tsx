@@ -2,151 +2,177 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BleedingEyes, GazeTarget } from './components/BleedingEyes';
 import { ArchiveDrawer } from './components/ArchiveDrawer';
 import { AboutModal } from './components/AboutModal';
+import { SkullGate } from './components/SkullGate';
 import { SITE_CONFIG } from './config';
 import { WrathVoiceEngine, WrathVoicePayload } from './lib/wrathAudio';
 
 type ActivePanel = 'none' | 'archive' | 'about';
-type VoiceState = 'loading' | 'armed' | 'speaking' | 'idle' | 'muted';
+
+const VOICE_INTERVAL_MS = 6000;
 
 export const App: React.FC = () => {
+  const [entered, setEntered] = useState(false);
   const [panel, setPanel] = useState<ActivePanel>('none');
   const [lockTarget, setLockTarget] = useState<GazeTarget | null>(null);
-  const [voiceState, setVoiceState] = useState<VoiceState>('loading');
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [whisperText, setWhisperText] = useState<string>('');
 
   const coffinRef = useRef<HTMLButtonElement | null>(null);
   const engineRef = useRef<WrathVoiceEngine | null>(null);
-  const payloadRef = useRef<WrathVoicePayload | null>(null);
-  const mutedRef = useRef(false);
-  const hasSpokenRef = useRef(false);
+  const nextPayloadRef = useRef<WrathVoicePayload | null>(null);
+  const historyRef = useRef<WrathVoicePayload[]>([]);
+  const timerRef = useRef<number | null>(null);
+  const isFetchingRef = useRef(false);
+  const isSpeakingRef = useRef(false);
+  const activeSessionRef = useRef(false);
+  const mountedRef = useRef(true);
 
-  const speakNow = useCallback(async (payload: WrathVoicePayload) => {
-    if (mutedRef.current) return false;
-    const engine = engineRef.current;
-    if (!engine) return false;
-
-    const started = await engine.playPayload(payload, () => {
-      setVoiceState((prev) => (prev === 'muted' ? 'muted' : 'idle'));
-    });
-
-    if (started) {
-      hasSpokenRef.current = true;
-      setWhisperText(payload.text);
-      setVoiceState('speaking');
+  const clearVoiceTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
     }
-    return started;
   }, []);
 
-  // Prefetch Gemini + Deepgram scary voice immediately on open; autoplay or unlock on first tap/key
-  useEffect(() => {
-    const engine = new WrathVoiceEngine();
-    engineRef.current = engine;
-    let cancelled = false;
-
-    const unlockAndSpeak = async () => {
-      if (cancelled || mutedRef.current || hasSpokenRef.current) return;
-      if (!payloadRef.current) return;
-      const ok = await speakNow(payloadRef.current);
-      if (ok) {
-        window.removeEventListener('pointerdown', unlockAndSpeak);
-        window.removeEventListener('keydown', unlockAndSpeak);
+  /** Prefetch next fresh Gemini + Deepgram voice line in the background */
+  const prefetchNext = useCallback(async () => {
+    const engine = engineRef.current;
+    if (!engine || isFetchingRef.current) return;
+    isFetchingRef.current = true;
+    try {
+      const payload = await engine.fetchVoice();
+      if (!mountedRef.current) return;
+      nextPayloadRef.current = payload;
+      if (payload.audioBase64) {
+        historyRef.current = [...historyRef.current.slice(-5), payload];
       }
-    };
+    } catch {
+      // Fallback to a cached spoken payload if network/API hiccups
+      if (historyRef.current.length > 0 && !nextPayloadRef.current) {
+        const idx = Math.floor(Math.random() * historyRef.current.length);
+        nextPayloadRef.current = historyRef.current[idx];
+      }
+    } finally {
+      isFetchingRef.current = false;
+    }
+  }, []);
 
-    engine
-      .fetchVoice()
-      .then(async (payload) => {
-        if (cancelled) return;
-        payloadRef.current = payload;
+  /** Speak one line, then wait 6 seconds before speaking the next */
+  const speakCycle = useCallback(async () => {
+    if (!mountedRef.current || !activeSessionRef.current) return;
+    if (document.hidden || isSpeakingRef.current) return;
 
-        const started = await speakNow(payload);
-        if (!started && !cancelled && !mutedRef.current) {
-          setVoiceState('armed');
-          window.addEventListener('pointerdown', unlockAndSpeak, { passive: true });
-          window.addEventListener('keydown', unlockAndSpeak, { passive: true });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setVoiceState('idle');
-      });
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener('pointerdown', unlockAndSpeak);
-      window.removeEventListener('keydown', unlockAndSpeak);
-      engine.stop();
-    };
-  }, [speakNow]);
-
-  const handleVoiceToggle = async () => {
     const engine = engineRef.current;
     if (!engine) return;
 
-    if (voiceState === 'speaking') {
-      mutedRef.current = true;
+    let payload = nextPayloadRef.current;
+    nextPayloadRef.current = null;
+
+    if (!payload) {
+      await prefetchNext();
+      payload = nextPayloadRef.current;
+      nextPayloadRef.current = null;
+    }
+
+    if (!payload || !mountedRef.current || !activeSessionRef.current || document.hidden) {
+      // Retry in 6s if still active
+      clearVoiceTimer();
+      timerRef.current = window.setTimeout(() => {
+        void speakCycle();
+      }, VOICE_INTERVAL_MS);
+      return;
+    }
+
+    isSpeakingRef.current = true;
+    setWhisperText(payload.text);
+    setIsSpeaking(true);
+
+    // Immediately prefetch the next line while this one plays so the 6s cadence stays crisp
+    void prefetchNext();
+
+    const started = await engine.playPayload(payload, () => {
+      if (!mountedRef.current) return;
+      isSpeakingRef.current = false;
+      setIsSpeaking(false);
+
+      if (activeSessionRef.current && !document.hidden) {
+        clearVoiceTimer();
+        timerRef.current = window.setTimeout(() => {
+          void speakCycle();
+        }, VOICE_INTERVAL_MS);
+      }
+    });
+
+    if (!started && mountedRef.current) {
+      isSpeakingRef.current = false;
+      setIsSpeaking(false);
+    }
+  }, [clearVoiceTimer, prefetchNext]);
+
+  // Initialize engine & prefetch the first greeting while the Skull Gate is on screen
+  useEffect(() => {
+    mountedRef.current = true;
+    const engine = new WrathVoiceEngine();
+    engineRef.current = engine;
+
+    void prefetchNext();
+
+    const handleVisibility = () => {
+      if (!activeSessionRef.current) return;
+      if (document.hidden) {
+        clearVoiceTimer();
+        engine.stop();
+        isSpeakingRef.current = false;
+        setIsSpeaking(false);
+      } else {
+        clearVoiceTimer();
+        timerRef.current = window.setTimeout(() => {
+          void speakCycle();
+        }, 1200);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      mountedRef.current = false;
+      activeSessionRef.current = false;
+      clearVoiceTimer();
+      document.removeEventListener('visibilitychange', handleVisibility);
       engine.stop();
-      setVoiceState('muted');
-      return;
-    }
+    };
+  }, [clearVoiceTimer, prefetchNext, speakCycle]);
 
-    mutedRef.current = false;
+  // Called synchronously when the user taps/clicks the Skull Gate
+  const handleSkullBreakStart = useCallback(() => {
+    const engine = engineRef.current;
+    if (!engine) return;
+    activeSessionRef.current = true;
 
-    if (voiceState === 'armed' && payloadRef.current) {
-      await speakNow(payloadRef.current);
-      return;
-    }
+    // Permanently unlock Chrome/Safari AudioContext on this exact user tap
+    void engine.unlock().then(() => {
+      engine.playSkullShatter();
+    });
 
-    setVoiceState('loading');
-    try {
-      const fresh = await engine.fetchVoice();
-      payloadRef.current = fresh;
-      await speakNow(fresh);
-    } catch {
-      setVoiceState('idle');
-    }
-  };
+    // Speak the first prefetched WRATH greeting right as the shards clear
+    clearVoiceTimer();
+    timerRef.current = window.setTimeout(() => {
+      void speakCycle();
+    }, 420);
+  }, [clearVoiceTimer, speakCycle]);
 
-  const voiceLabel =
-    voiceState === 'speaking'
-      ? 'Mute voice'
-      : voiceState === 'armed'
-        ? 'Sound'
-        : voiceState === 'muted'
-          ? 'Muted'
-          : voiceState === 'loading'
-            ? 'Loading'
-            : 'Speak';
+  const handleSkullBreakComplete = useCallback(() => {
+    setEntered(true);
+  }, []);
 
   return (
     <main className="wrath-bg safe-shell relative flex w-full flex-col items-center justify-between overflow-hidden">
-      {/* Minimal Top-Right Sound Control (44px+ hit target, neutral iron surface, no infinite pulse) */}
-      <button
-        type="button"
-        onClick={handleVoiceToggle}
-        aria-pressed={voiceState === 'speaking'}
-        aria-label={voiceState === 'speaking' ? 'Mute WRATH voice' : 'Play WRATH voice'}
-        className="hud-btn crypt-surface-btn fixed right-4 z-30 flex h-11 items-center gap-2 rounded-full px-4 font-mono text-xs font-semibold tracking-[0.06em]"
-        style={{ top: 'max(1.25rem, env(safe-area-inset-top, 0px))' }}
-      >
-        <span
-          className="h-2 w-2 rounded-full transition-colors duration-150"
-          style={{
-            backgroundColor:
-              voiceState === 'speaking'
-                ? 'var(--accent-ink)'
-                : voiceState === 'armed'
-                  ? 'var(--text)'
-                  : 'var(--line)',
-          }}
-          aria-hidden="true"
-        />
-        <span>{voiceLabel}</span>
-      </button>
-
-      {/* TOP: ONLY WRATHXBT (+ fleeting spoken whisper caption >= 12px) */}
+      {/* TOP: ONLY WRATHXBT (zero overlapping audio pill!) + fleeting spoken whisper */}
       <header
-        className="hero-support relative z-10 flex flex-col items-center text-center"
-        style={{ '--delay': '60ms' } as React.CSSProperties}
+        className={`relative z-10 flex flex-col items-center text-center ${
+          entered ? 'hero-support' : 'opacity-0'
+        }`}
+        style={{ '--delay': '40ms' } as React.CSSProperties}
       >
         <h1 className="wrath-slash font-display text-[clamp(2.85rem,7vw,5rem)]">
           {SITE_CONFIG.brand}
@@ -155,7 +181,7 @@ export const App: React.FC = () => {
         <p
           aria-live="polite"
           className={`mt-2 min-h-[1.35rem] max-w-md px-4 font-mono text-xs sm:text-sm italic tracking-[0.02em] transition-opacity duration-300 ${
-            voiceState === 'speaking' && whisperText ? 'opacity-100' : 'opacity-0'
+            isSpeaking && whisperText ? 'opacity-100' : 'opacity-0'
           }`}
           style={{
             color: 'var(--text)',
@@ -171,7 +197,7 @@ export const App: React.FC = () => {
         <BleedingEyes
           lockTarget={lockTarget}
           coffinRef={coffinRef}
-          dimmed={panel !== 'none'}
+          dimmed={panel !== 'none' || !entered}
         />
 
         {/* Sculptural PROJECT Coffin positioned directly underneath where the blood drops */}
@@ -183,10 +209,10 @@ export const App: React.FC = () => {
           onMouseLeave={() => setLockTarget(null)}
           onPointerDown={() => setLockTarget({ x: 0, y: 0.72 })}
           onPointerUp={() => setLockTarget(null)}
-          className={`coffin-trigger hero-support relative z-10 flex w-[clamp(144px,24vh,204px)] aspect-[640/980] items-center justify-center rounded-sm ${
-            panel !== 'none' ? 'opacity-20 pointer-events-none' : 'opacity-100'
-          }`}
-          style={{ '--delay': '110ms' } as React.CSSProperties}
+          className={`coffin-trigger relative z-10 flex w-[clamp(144px,24vh,204px)] aspect-[640/980] items-center justify-center rounded-sm ${
+            entered ? 'hero-support' : 'opacity-0 pointer-events-none'
+          } ${panel !== 'none' ? 'opacity-20 pointer-events-none' : ''}`}
+          style={{ '--delay': '90ms' } as React.CSSProperties}
           aria-label="Open Projects"
         >
           <img
@@ -209,10 +235,10 @@ export const App: React.FC = () => {
         </button>
       </section>
 
-      {/* BOTTOM: ONLY ABOUT (44px+ tap target, gated hover) */}
+      {/* BOTTOM: ONLY ABOUT */}
       <footer
-        className="hero-support relative z-30 text-center"
-        style={{ '--delay': '140ms' } as React.CSSProperties}
+        className={`relative z-30 text-center ${entered ? 'hero-support' : 'opacity-0'}`}
+        style={{ '--delay': '130ms' } as React.CSSProperties}
       >
         <button
           type="button"
@@ -229,6 +255,14 @@ export const App: React.FC = () => {
       {/* FULL-BLEED BORDERLESS OVERLAYS */}
       <ArchiveDrawer open={panel === 'archive'} onClose={() => setPanel('none')} />
       <AboutModal open={panel === 'about'} onClose={() => setPanel('none')} />
+
+      {/* SKULL ENTRY GATE (bypasses Chrome autoplay block, shatters on tap) */}
+      {!entered && (
+        <SkullGate
+          onBreakStart={handleSkullBreakStart}
+          onBreakComplete={handleSkullBreakComplete}
+        />
+      )}
     </main>
   );
 };

@@ -30,7 +30,6 @@ function createCryptImpulse(ctx: AudioContext, duration = 2.4, decay = 2.8): Aud
     let last = 0;
     for (let i = 0; i < length; i++) {
       const env = Math.pow(1 - i / length, decay);
-      // One-pole low-pass filtered noise so the crypt echo sounds dark & cavernous, not bright
       const white = Math.random() * 2 - 1;
       last = last * 0.72 + white * 0.28;
       channelData[i] = last * env;
@@ -54,13 +53,103 @@ function createGritCurve(amount = 18): Float32Array<ArrayBuffer> {
 export class WrathVoiceEngine {
   private ctx: AudioContext | null = null;
   private activeNodes: AudioNode[] = [];
+  private impulseCache: AudioBuffer | null = null;
 
   private ensureContext(): AudioContext {
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new AudioCtx();
     }
     return this.ctx;
+  }
+
+  /**
+   * Call directly inside a user gesture (e.g. tapping the Skull Gate)
+   * to permanently unlock Chrome/Safari Web Audio for automated playback.
+   */
+  public async unlock(): Promise<boolean> {
+    try {
+      const ctx = this.ensureContext();
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+      // Play a 1-sample silent buffer to satisfy strict mobile Safari/Chrome unlock policies
+      const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
+      const src = ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(ctx.destination);
+      src.start(0);
+      return (ctx.state as string) === 'running';
+    } catch {
+      return false;
+    }
+  }
+
+  /** Procedural bone-and-stone fracture + deep crypt thud synced to the skull breaking */
+  public playSkullShatter(): void {
+    try {
+      const ctx = this.ensureContext();
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      if ((ctx.state as string) !== 'running') return;
+
+      const now = ctx.currentTime;
+
+      // 1. Primary bone-crack noise burst + 2 staggered shard snaps
+      const crackTimes = [0, 0.042, 0.095];
+      const crackFreqs = [1650, 1280, 960];
+      const crackGains = [0.28, 0.18, 0.12];
+
+      for (let k = 0; k < crackTimes.length; k++) {
+        const dur = 0.09;
+        const bufLen = Math.floor(ctx.sampleRate * dur);
+        const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < bufLen; i++) {
+          const env = Math.pow(1 - i / bufLen, 2.6);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(crackFreqs[k], now + crackTimes[k]);
+        bp.frequency.exponentialRampToValueAtTime(320, now + crackTimes[k] + dur);
+        bp.Q.value = 1.6;
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(crackGains[k], now + crackTimes[k]);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + crackTimes[k] + dur);
+
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(ctx.destination);
+        src.start(now + crackTimes[k]);
+      }
+
+      // 2. Heavy crypt impact sub-thud
+      const thud = ctx.createOscillator();
+      thud.type = 'triangle';
+      thud.frequency.setValueAtTime(112, now);
+      thud.frequency.exponentialRampToValueAtTime(32, now + 0.28);
+
+      const thudGain = ctx.createGain();
+      thudGain.gain.setValueAtTime(0.001, now);
+      thudGain.gain.linearRampToValueAtTime(0.32, now + 0.01);
+      thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+
+      thud.connect(thudGain);
+      thudGain.connect(ctx.destination);
+      thud.start(now);
+      thud.stop(now + 0.36);
+    } catch {
+      // Ignore audio errors on restricted devices
+    }
   }
 
   public stop(): void {
@@ -112,7 +201,6 @@ export class WrathVoiceEngine {
 
     this.stop();
 
-    // If Deepgram audio is missing (keys not configured yet), play an eerie crypt sub-drone so audio still feels alive
     if (!payload.audioBase64) {
       console.info(
         '[WRATHXBT] Add GEMINI_API_KEY and DEEPGRAM_API_KEY to .env to enable the live Gemini + Deepgram scary voice.'
@@ -124,11 +212,9 @@ export class WrathVoiceEngine {
     const audioData = base64ToArrayBuffer(payload.audioBase64);
     const decoded = await ctx.decodeAudioData(audioData);
 
-    // Master output bus
     const masterGain = ctx.createGain();
     masterGain.gain.value = 0.92;
 
-    // Dark vocal EQ (boost sub warmth, tame harsh highs)
     const lowShelf = ctx.createBiquadFilter();
     lowShelf.type = 'lowshelf';
     lowShelf.frequency.value = 170;
@@ -138,14 +224,15 @@ export class WrathVoiceEngine {
     highCut.type = 'lowpass';
     highCut.frequency.value = 4200;
 
-    // Subtle sinister grit
     const shaper = ctx.createWaveShaper();
     shaper.curve = createGritCurve(14);
     shaper.oversample = '2x';
 
-    // Cavernous crypt reverb
+    if (!this.impulseCache) {
+      this.impulseCache = createCryptImpulse(ctx, 2.3, 2.6);
+    }
     const convolver = ctx.createConvolver();
-    convolver.buffer = createCryptImpulse(ctx, 2.3, 2.6);
+    convolver.buffer = this.impulseCache;
 
     const dryGain = ctx.createGain();
     dryGain.gain.value = 0.78;
@@ -161,13 +248,13 @@ export class WrathVoiceEngine {
     wetGain.connect(masterGain);
     masterGain.connect(ctx.destination);
 
-    // Layer 1: Primary deep slowed baritone (0.84x pitch & cadence)
+    // Layer 1: Primary deep slowed baritone (0.84x)
     const mainVoice = ctx.createBufferSource();
     mainVoice.buffer = decoded;
     mainVoice.playbackRate.value = 0.84;
     mainVoice.connect(lowShelf);
 
-    // Layer 2: Demonic sub-octave shadow whisper (0.71x pitch, low-passed, 26ms eerie pre-delay)
+    // Layer 2: Demonic sub-octave shadow whisper (0.71x, 26ms pre-delay)
     const shadowVoice = ctx.createBufferSource();
     shadowVoice.buffer = decoded;
     shadowVoice.playbackRate.value = 0.71;
@@ -197,7 +284,7 @@ export class WrathVoiceEngine {
     droneGain.gain.setValueAtTime(0.001, now);
     droneGain.gain.exponentialRampToValueAtTime(0.08, now + 0.45);
     droneGain.gain.setValueAtTime(0.08, now + Math.max(0.6, estDuration - 0.5));
-    droneGain.gain.exponentialRampToValueAtTime(0.0001, now + estDuration + 1.1);
+    droneGain.gain.exponentialRampToValueAtTime(0.0001, now + estDuration + 0.9);
 
     droneOsc.connect(droneFilter);
     droneFilter.connect(droneGain);
@@ -208,13 +295,13 @@ export class WrathVoiceEngine {
     mainVoice.onended = () => {
       window.setTimeout(() => {
         onEnded?.();
-      }, 900);
+      }, 650);
     };
 
     mainVoice.start(now);
     shadowVoice.start(now + 0.026);
     droneOsc.start(now);
-    droneOsc.stop(now + estDuration + 1.2);
+    droneOsc.stop(now + estDuration + 1.0);
 
     return true;
   }
@@ -226,9 +313,9 @@ export class WrathVoiceEngine {
     osc1.type = 'sawtooth';
     osc2.type = 'triangle';
     osc1.frequency.setValueAtTime(55, now);
-    osc1.frequency.exponentialRampToValueAtTime(38, now + 3.2);
+    osc1.frequency.exponentialRampToValueAtTime(38, now + 2.8);
     osc2.frequency.setValueAtTime(58.5, now);
-    osc2.frequency.exponentialRampToValueAtTime(41, now + 3.2);
+    osc2.frequency.exponentialRampToValueAtTime(41, now + 2.8);
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -236,8 +323,8 @@ export class WrathVoiceEngine {
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.14, now + 0.6);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+    gain.gain.exponentialRampToValueAtTime(0.14, now + 0.5);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.0);
 
     osc1.connect(filter);
     osc2.connect(filter);
@@ -248,7 +335,7 @@ export class WrathVoiceEngine {
     osc1.onended = () => onEnded?.();
     osc1.start(now);
     osc2.start(now);
-    osc1.stop(now + 3.5);
-    osc2.stop(now + 3.5);
+    osc1.stop(now + 3.1);
+    osc2.stop(now + 3.1);
   }
 }
