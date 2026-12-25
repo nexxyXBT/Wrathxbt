@@ -1016,68 +1016,79 @@ export const ArchiveDrawer: React.FC<ArchiveDrawerProps> = ({ open, onClose }) =
             ↻
           </button>
 
-          {PROJECTS.map((project, idx) => {
-            const isSingleLongWord = !project.title.includes(' ') && project.title.length >= 8;
-            return (
+          {PROJECTS.map((project, idx) => (
+            <div
+              key={project.id}
+              ref={(el) => {
+                cardRefs.current[idx] = el;
+              }}
+              onClick={() => handleCoffinClick(idx, project)}
+              role="button"
+              tabIndex={idx === activeIndex ? 0 : -1}
+              aria-label={
+                idx === activeIndex ? `Open ${project.title}` : `Rotate to ${project.title}`
+              }
+              className="absolute flex w-[clamp(154px,23.5vh,210px)] md:w-[clamp(182px,28.5vh,236px)] aspect-[640/980] cursor-pointer items-center justify-center rounded-sm will-change-transform"
+            >
+              {/* Riveted iron shackle rings pinned to coffin.png shoulder (5%) & lower flank (14.8%) */}
+              <span
+                className="pointer-events-none absolute left-[5%] top-[29.2%] z-20 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#7e6d71] bg-[#160f11]"
+                aria-hidden="true"
+              />
+              <span
+                className="pointer-events-none absolute right-[5%] top-[29.2%] z-20 h-3.5 w-3.5 translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#7e6d71] bg-[#160f11]"
+                aria-hidden="true"
+              />
+              <span
+                className="pointer-events-none absolute left-[14.8%] top-[60.7%] z-20 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#68575b] bg-[#160f11]"
+                aria-hidden="true"
+              />
+              <span
+                className="pointer-events-none absolute right-[14.8%] top-[60.7%] z-20 h-3 w-3 translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#68575b] bg-[#160f11]"
+                aria-hidden="true"
+              />
+
+              <img
+                src="/assets/coffin.png"
+                alt=""
+                width={640}
+                height={980}
+                draggable={false}
+                className="pointer-events-none h-full w-full object-contain drop-shadow-[0_20px_32px_rgba(0,0,0,0.9)]"
+              />
+
+              {/* Project preview image clipped flush inside the recessed trapezoidal coffin plaque */}
               <div
-                key={project.id}
-                ref={(el) => {
-                  cardRefs.current[idx] = el;
+                className="pointer-events-none absolute z-10 overflow-hidden bg-[#120406]"
+                style={{
+                  left: '25.94%',
+                  top: '36.53%',
+                  width: '48.12%',
+                  height: '28.16%',
+                  clipPath: 'polygon(0% 0%, 100% 0%, 90.9% 100%, 9.1% 100%)',
                 }}
-                onClick={() => handleCoffinClick(idx, project)}
-                role="button"
-                tabIndex={idx === activeIndex ? 0 : -1}
-                aria-label={
-                  idx === activeIndex ? `Open ${project.title}` : `Rotate to ${project.title}`
-                }
-                className="absolute flex w-[clamp(146px,22.5vh,202px)] md:w-[clamp(172px,27.5vh,228px)] aspect-[640/980] cursor-pointer items-center justify-center rounded-sm will-change-transform"
               >
-                {/* Riveted iron shackle rings pinned to coffin.png shoulder (5%) & lower flank (14.8%) */}
-                <span
-                  className="pointer-events-none absolute left-[5%] top-[29.2%] z-20 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#7e6d71] bg-[#160f11]"
-                  aria-hidden="true"
-                />
-                <span
-                  className="pointer-events-none absolute right-[5%] top-[29.2%] z-20 h-3.5 w-3.5 translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#7e6d71] bg-[#160f11]"
-                  aria-hidden="true"
-                />
-                <span
-                  className="pointer-events-none absolute left-[14.8%] top-[60.7%] z-20 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#68575b] bg-[#160f11]"
-                  aria-hidden="true"
-                />
-                <span
-                  className="pointer-events-none absolute right-[14.8%] top-[60.7%] z-20 h-3 w-3 translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#68575b] bg-[#160f11]"
-                  aria-hidden="true"
-                />
-
                 <img
-                  src="/assets/coffin.png"
-                  alt=""
-                  width={640}
-                  height={980}
+                  src={project.preview}
+                  alt={`${project.title} preview`}
+                  width={616}
+                  height={552}
+                  loading="eager"
+                  decoding="async"
                   draggable={false}
-                  className="pointer-events-none h-full w-full object-contain drop-shadow-[0_20px_32px_rgba(0,0,0,0.9)]"
+                  className="h-full w-full object-cover"
                 />
-
-                {/* Engraved project title only (no decorative numbering, 4.58:1 WCAG AA contrast) */}
-                <div className="pointer-events-none absolute top-[36.5%] bottom-[35.5%] left-[26%] right-[26%] flex items-center justify-center text-center">
-                  <h3
-                    className={`font-display uppercase leading-[1.05] ${
-                      isSingleLongWord
-                        ? 'text-[clamp(0.98rem,2.6vh,1.42rem)] tracking-[-0.015em]'
-                        : 'text-[clamp(1.18rem,3.1vh,1.72rem)] tracking-[0.02em]'
-                    }`}
-                    style={{
-                      color: 'var(--accent-ink)',
-                      textShadow: '0 2px 8px rgba(0, 0, 0, 0.98)',
-                    }}
-                  >
-                    {project.title}
-                  </h3>
-                </div>
+                {/* Recessed bevel shadow frame so the preview sits inside the carved wood */}
+                <span
+                  className="pointer-events-none absolute inset-0"
+                  style={{
+                    boxShadow: 'inset 0 4px 10px rgba(0, 0, 0, 0.72), inset 0 -4px 8px rgba(0, 0, 0, 0.55)',
+                  }}
+                  aria-hidden="true"
+                />
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
 
         {/* Lower Deck: Interactive Flat-Faceted Forged-Iron Crypt Winch Wheel (zero SVG gradients) */}
@@ -1257,17 +1268,17 @@ export const ArchiveDrawer: React.FC<ArchiveDrawerProps> = ({ open, onClose }) =
       <footer className="relative z-30 flex shrink-0 flex-col items-center gap-2.5 pt-1 text-center">
         <div className="flex w-full max-w-md flex-col items-center gap-2.5">
           <div className="space-y-0.5">
-            <p
-              className="font-mono text-xs sm:text-sm font-medium"
+            <h3
+              className="font-display text-xl sm:text-2xl tracking-[0.04em] leading-none"
               style={{ color: 'var(--text)' }}
             >
-              {activeProject.subtitle}
-            </p>
+              {activeProject.title}
+            </h3>
             <p
-              className="font-mono text-xs"
+              className="font-mono text-xs sm:text-sm"
               style={{ color: 'var(--text-muted)' }}
             >
-              {activeProject.domain}
+              {activeProject.subtitle}
             </p>
           </div>
 
