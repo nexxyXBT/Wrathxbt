@@ -225,7 +225,7 @@ export const App: React.FC = () => {
           />
 
           <span
-            className="coffin-label pointer-events-none relative z-10 font-display text-[clamp(1.65rem,3.6vh,2.35rem)] tracking-[0.06em]"
+            className="coffin-label pointer-events-none relative z-10 font-display text-[clamp(1.05rem,2.2vh,1.45rem)] tracking-[0.04em]"
             style={{
               textShadow: '0 2px 8px rgba(0, 0, 0, 0.98)',
             }}
