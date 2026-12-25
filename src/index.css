@@ -3,6 +3,19 @@
 @tailwind utilities;
 
 :root {
+  /* Semantic colour tokens (cool dark iron neutral base + restrained crimson accent) */
+  --bg: #120304;
+  --surface: #0b0a0c;
+  --surface-elevated: #161417;
+  --text: #f2eff0;
+  --text-muted: #a8a2a6;
+  --line: #686266;
+  --accent: #9e111b;
+  --accent-hover: #b81420;
+  --accent-ink: #e53945;
+  --focus-ring: #f2eff0;
+
+  /* Exact Emil Kowalski motion curves */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -13,37 +26,63 @@
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
     overscroll-behavior: none;
-    background-color: #180203;
+    background-color: var(--bg);
+    color: var(--text);
   }
 
   html,
   body,
   #root {
     height: 100%;
-    height: 100dvh;
-    background-color: #180203;
+    min-height: 100svh;
+    background-color: var(--bg);
     overscroll-behavior: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   button,
   a,
-  [role='button'] {
+  [role='button'],
+  [role='slider'],
+  [role='tab'] {
+    cursor: pointer;
     touch-action: manipulation;
   }
 
   button,
   [role='button'],
+  [role='slider'],
+  [role='tab'],
   .drag-handle,
   .no-select {
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
+
+  /* High-contrast accessible focus ring (>= 17:1) on every interactive element */
+  button:focus-visible,
+  a:focus-visible,
+  [role='button']:focus-visible,
+  [role='slider']:focus-visible,
+  [role='tab']:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
 }
 
-/* Responsive Crimson Art Collage Background */
+/* Responsive user-brief crimson art background */
 .wrath-bg {
-  background-color: #1d0204;
+  background-color: var(--bg);
   background-image: url('/assets/bg-red-mobile.jpg');
   background-size: cover;
   background-position: center;
@@ -56,13 +95,14 @@
   }
 }
 
+/* Hero locked to 100svh (prevents mobile URL-bar collapse layout shift) */
 .safe-shell {
+  height: 100svh;
   min-height: 100svh;
-  height: 100dvh;
-  padding-top: max(1.5rem, env(safe-area-inset-top, 0px));
+  padding-top: max(1.25rem, env(safe-area-inset-top, 0px));
   padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
-  padding-left: max(1.25rem, env(safe-area-inset-left, 0px));
-  padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
 }
 
 .wrath-slash {
@@ -70,9 +110,8 @@
   display: inline-block;
   letter-spacing: 0.04em;
   line-height: 1;
-  text-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.92),
-    0 0 32px rgba(130, 8, 16, 0.45);
+  color: var(--text);
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.9);
 }
 
 .wrath-slash::after {
@@ -82,32 +121,36 @@
   right: -3%;
   top: 52%;
   height: 3px;
-  background: #240204;
+  background: var(--bg);
   transform: rotate(-2.6deg);
   pointer-events: none;
 }
 
-/* Full-bleed borderless dark crypt void (NO square box / NO trapped modal card) */
+/* Flat cool-iron full-bleed crypt overlay (no radial gradients, no glowing blobs) */
 .crypt-void {
-  background: radial-gradient(
-    ellipse at 50% 48%,
-    rgba(28, 3, 6, 0.82) 0%,
-    rgba(10, 1, 3, 0.92) 55%,
-    rgba(4, 0, 1, 0.97) 100%
-  );
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  height: 100dvh;
+  background-color: rgba(11, 10, 12, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .crypt-void {
-    background: #0a0102;
+    background-color: var(--surface);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 }
 
-/* Tactile press feedback (160ms ease-out) + pointer-fine hover gating */
+@media (prefers-contrast: more) {
+  .crypt-void {
+    background-color: #070608;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Tactile press feedback (160ms var(--ease-out)) */
 .hud-btn {
   transition:
     transform 160ms var(--ease-out),
@@ -124,48 +167,59 @@
 .coffin-trigger {
   transition:
     transform 160ms var(--ease-out),
-    filter 220ms ease;
+    opacity 220ms var(--ease-out);
 }
 
 .coffin-trigger:active {
   transform: scale(0.97);
 }
 
+.coffin-label {
+  color: var(--accent-ink);
+  transition: color 160ms ease;
+}
+
+.hero-about-btn {
+  color: var(--text);
+}
+
+.crypt-surface-btn {
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+
+.crypt-cta {
+  background-color: var(--accent);
+  border: 1px solid var(--accent-ink);
+  color: var(--text);
+}
+
+/* Strict hover gating: touch taps never trigger sticky hover states */
 @media (hover: hover) and (pointer: fine) {
   .coffin-trigger:hover {
     transform: translateY(-4px);
-    filter: brightness(1.08);
   }
-  .crypt-nav-btn:hover:not(:disabled) {
-    background-color: rgba(160, 16, 26, 0.26);
-    border-color: rgba(255, 160, 165, 0.32);
-    color: #ffffff;
+  .coffin-trigger:hover .coffin-label {
+    color: var(--text);
+  }
+  .hero-about-btn:hover {
+    color: var(--accent-ink);
+  }
+  .crypt-surface-btn:hover:not(:disabled) {
+    border-color: var(--text);
+    background-color: #211e22;
   }
   .crypt-cta:hover {
-    background-color: #a60d18;
-    border-color: rgba(255, 190, 190, 0.35);
+    background-color: var(--accent-hover);
+    border-color: var(--text);
+  }
+  .notch-btn:hover .notch-bar {
+    background-color: var(--text);
   }
 }
 
-/* Blur-masked crossfade for active project metadata */
-@keyframes metaSwap {
-  from {
-    opacity: 0;
-    filter: blur(2px);
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0px);
-    transform: translateY(0);
-  }
-}
-
-.meta-swap {
-  animation: metaSwap 220ms var(--ease-out) both;
-}
-
-/* Hero initial arrival choreography */
+/* Sub-300ms hero initial arrival (lead: eyes, support: title/coffin/about with shrinking gaps) */
 @keyframes heroRise {
   from {
     opacity: 0;
@@ -178,19 +232,19 @@
 }
 
 .hero-lead {
-  animation: heroRise 480ms var(--ease-out) both;
+  animation: heroRise 280ms var(--ease-out) both;
 }
 
 .hero-support {
-  animation: heroRise 420ms var(--ease-out) both;
+  animation: heroRise 240ms var(--ease-out) both;
   animation-delay: var(--delay, 0ms);
 }
 
-/* Borderless overlay transitions (interruptible CSS transitions) */
+/* Interruptible full-screen overlay transition (CSS transitions, never keyframes) */
 .void-overlay {
   transition:
-    opacity 280ms var(--ease-out),
-    transform 360ms var(--ease-out);
+    opacity 240ms var(--ease-out),
+    transform 280ms var(--ease-out);
   will-change: opacity, transform;
 }
 
@@ -198,52 +252,37 @@
   transition: none !important;
 }
 
-/* Subtle pulsing ring for active WRATH voice */
-@keyframes voicePulse {
-  0%, 100% {
-    opacity: 0.45;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.18);
-  }
+.wheel-cue {
+  color: var(--text-muted);
+  transition: opacity 160ms ease, color 160ms ease;
 }
 
-.voice-dot {
-  animation: voicePulse 1.4s ease-in-out infinite;
+.wheel-hit {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-lead,
-  .hero-support,
-  .meta-swap,
-  .voice-dot {
+  .hero-support {
     animation: none;
     opacity: 1;
     transform: none;
-    filter: none;
   }
   .void-overlay {
-    transition: opacity 180ms ease;
+    transition: opacity 160ms ease;
+    transform: none !important;
   }
   .coffin-trigger,
   .hud-btn {
-    transition: opacity 160ms ease, color 160ms ease;
+    transition: opacity 160ms ease, color 160ms ease, background-color 160ms ease, border-color 160ms ease;
   }
   .coffin-trigger:hover,
   .coffin-trigger:active,
   .hud-btn:active {
     transform: none;
-    filter: none;
   }
-}
-
-@keyframes cursorBlink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-
-.animate-cursor {
-  animation: cursorBlink 1s step-end infinite;
 }

@@ -59,10 +59,8 @@ export const App: React.FC = () => {
         if (cancelled) return;
         payloadRef.current = payload;
 
-        // Try speaking immediately on open (succeeds if browser allows autoplay)
         const started = await speakNow(payload);
         if (!started && !cancelled && !mutedRef.current) {
-          // Arm instant unlock on first tap / click / keypress anywhere
           setVoiceState('armed');
           window.addEventListener('pointerdown', unlockAndSpeak, { passive: true });
           window.addEventListener('keydown', unlockAndSpeak, { passive: true });
@@ -80,7 +78,6 @@ export const App: React.FC = () => {
     };
   }, [speakNow]);
 
-  // Top-right sound button: tap to play/replay a fresh Gemini+Deepgram whisper, or stop if speaking
   const handleVoiceToggle = async () => {
     const engine = engineRef.current;
     if (!engine) return;
@@ -94,13 +91,11 @@ export const App: React.FC = () => {
 
     mutedRef.current = false;
 
-    // If armed with prefetched greeting, play it immediately on this tap
     if (voiceState === 'armed' && payloadRef.current) {
       await speakNow(payloadRef.current);
       return;
     }
 
-    // Otherwise fetch a fresh Gemini + Deepgram scary line and speak
     setVoiceState('loading');
     try {
       const fresh = await engine.fetchVoice();
@@ -111,61 +106,61 @@ export const App: React.FC = () => {
     }
   };
 
+  const voiceLabel =
+    voiceState === 'speaking'
+      ? 'Mute voice'
+      : voiceState === 'armed'
+        ? 'Sound'
+        : voiceState === 'muted'
+          ? 'Muted'
+          : voiceState === 'loading'
+            ? 'Loading'
+            : 'Speak';
+
   return (
     <main className="wrath-bg safe-shell relative flex w-full flex-col items-center justify-between overflow-hidden">
-      {/* Minimal Top-Right Sound Control (44x44px hit target) */}
+      {/* Minimal Top-Right Sound Control (44px+ hit target, neutral iron surface, no infinite pulse) */}
       <button
         type="button"
         onClick={handleVoiceToggle}
-        aria-label={
-          voiceState === 'speaking'
-            ? 'Mute WRATH voice'
-            : voiceState === 'armed'
-              ? 'Enable WRATH voice'
-              : 'Speak WRATH voice'
-        }
-        className="hud-btn fixed right-4 z-30 flex h-11 items-center gap-2 rounded-full border border-red-400/20 bg-black/45 px-3.5 font-mono text-[11px] font-semibold tracking-[0.16em] text-red-100/85 backdrop-blur-md"
+        aria-pressed={voiceState === 'speaking'}
+        aria-label={voiceState === 'speaking' ? 'Mute WRATH voice' : 'Play WRATH voice'}
+        className="hud-btn crypt-surface-btn fixed right-4 z-30 flex h-11 items-center gap-2 rounded-full px-4 font-mono text-xs font-semibold tracking-[0.06em]"
         style={{ top: 'max(1.25rem, env(safe-area-inset-top, 0px))' }}
       >
         <span
-          className={`h-2 w-2 rounded-full ${
-            voiceState === 'speaking'
-              ? 'voice-dot bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.95)]'
-              : voiceState === 'armed'
-                ? 'voice-dot bg-red-400/80'
-                : voiceState === 'muted'
-                  ? 'bg-neutral-600'
-                  : 'bg-red-800'
-          }`}
+          className="h-2 w-2 rounded-full transition-colors duration-150"
+          style={{
+            backgroundColor:
+              voiceState === 'speaking'
+                ? 'var(--accent-ink)'
+                : voiceState === 'armed'
+                  ? 'var(--text)'
+                  : 'var(--line)',
+          }}
+          aria-hidden="true"
         />
-        <span>
-          {voiceState === 'speaking'
-            ? 'VOICE'
-            : voiceState === 'armed'
-              ? 'SOUND'
-              : voiceState === 'muted'
-                ? 'MUTED'
-                : voiceState === 'loading'
-                  ? '...'
-                  : 'SPEAK'}
-        </span>
+        <span>{voiceLabel}</span>
       </button>
 
-      {/* TOP: ONLY WRATHXBT (+ fleeting whisper subtitle while WRATH speaks) */}
+      {/* TOP: ONLY WRATHXBT (+ fleeting spoken whisper caption >= 12px) */}
       <header
         className="hero-support relative z-10 flex flex-col items-center text-center"
-        style={{ '--delay': '90ms' } as React.CSSProperties}
+        style={{ '--delay': '60ms' } as React.CSSProperties}
       >
-        <h1 className="wrath-slash font-display text-[clamp(2.85rem,7vw,5rem)] text-neutral-100">
+        <h1 className="wrath-slash font-display text-[clamp(2.85rem,7vw,5rem)]">
           {SITE_CONFIG.brand}
         </h1>
 
         <p
           aria-live="polite"
-          className={`mt-2 min-h-[1.25rem] max-w-md px-4 font-mono text-[11px] sm:text-xs italic tracking-[0.06em] text-red-200/75 transition-opacity duration-500 ${
+          className={`mt-2 min-h-[1.35rem] max-w-md px-4 font-mono text-xs sm:text-sm italic tracking-[0.02em] transition-opacity duration-300 ${
             voiceState === 'speaking' && whisperText ? 'opacity-100' : 'opacity-0'
           }`}
-          style={{ textShadow: '0 2px 10px rgba(0,0,0,0.95)' }}
+          style={{
+            color: 'var(--text)',
+            textShadow: '0 2px 10px rgba(0, 0, 0, 0.95)',
+          }}
         >
           {whisperText}
         </p>
@@ -188,23 +183,25 @@ export const App: React.FC = () => {
           onMouseLeave={() => setLockTarget(null)}
           onPointerDown={() => setLockTarget({ x: 0, y: 0.72 })}
           onPointerUp={() => setLockTarget(null)}
-          className={`coffin-trigger hero-support group relative z-10 flex w-[clamp(144px,24vh,204px)] aspect-[640/980] items-center justify-center focus:outline-none ${
+          className={`coffin-trigger hero-support relative z-10 flex w-[clamp(144px,24vh,204px)] aspect-[640/980] items-center justify-center rounded-sm ${
             panel !== 'none' ? 'opacity-20 pointer-events-none' : 'opacity-100'
           }`}
-          style={{ '--delay': '170ms' } as React.CSSProperties}
+          style={{ '--delay': '110ms' } as React.CSSProperties}
           aria-label="Open Projects"
         >
           <img
             src="/assets/coffin.png"
             alt=""
+            width={640}
+            height={980}
             draggable={false}
             className="pointer-events-none absolute inset-0 h-full w-full object-contain drop-shadow-[0_22px_34px_rgba(0,0,0,0.92)]"
           />
 
           <span
-            className="pointer-events-none relative z-10 font-display text-[clamp(1.65rem,3.6vh,2.35rem)] tracking-[0.06em] text-[#b3101b] transition-colors duration-200 group-hover:text-[#d61a26]"
+            className="coffin-label pointer-events-none relative z-10 font-display text-[clamp(1.65rem,3.6vh,2.35rem)] tracking-[0.06em]"
             style={{
-              textShadow: '0 2px 8px rgba(0, 0, 0, 0.98), 0 0 14px rgba(105, 6, 14, 0.55)',
+              textShadow: '0 2px 8px rgba(0, 0, 0, 0.98)',
             }}
           >
             {SITE_CONFIG.coffinLabel}
@@ -212,17 +209,17 @@ export const App: React.FC = () => {
         </button>
       </section>
 
-      {/* BOTTOM: ONLY ABOUT */}
+      {/* BOTTOM: ONLY ABOUT (44px+ tap target, gated hover) */}
       <footer
         className="hero-support relative z-30 text-center"
-        style={{ '--delay': '230ms' } as React.CSSProperties}
+        style={{ '--delay': '140ms' } as React.CSSProperties}
       >
         <button
           type="button"
           onClick={() => setPanel('about')}
           onMouseEnter={() => setLockTarget({ x: 0, y: 0.95 })}
           onMouseLeave={() => setLockTarget(null)}
-          className="hud-btn min-h-[44px] px-6 font-mono text-base sm:text-lg font-bold tracking-[0.26em] text-neutral-200 hover:text-[#d61a26]"
+          className="hud-btn hero-about-btn min-h-[44px] rounded-full px-6 font-mono text-base sm:text-lg font-bold tracking-[0.22em]"
           style={{ textShadow: '0 2px 10px rgba(0, 0, 0, 0.95)' }}
         >
           ABOUT

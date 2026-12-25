@@ -559,8 +559,8 @@ export const BleedingEyes: React.FC<BleedingEyesProps> = ({
       {/* 3-Layer Responsive Bleeding Eye Rig (tightened 1184x310 mask with zero frozen white drips) */}
       <div
         ref={rigRef}
-        className={`hero-lead relative z-10 mx-auto w-[min(92vw,720px,105vh)] aspect-[1184/310] select-none transition-[opacity,transform,filter] duration-300 ${
-          dimmed ? 'opacity-30 blur-[2px] scale-[0.98]' : 'opacity-100 scale-100'
+        className={`hero-lead relative z-10 mx-auto w-[min(92vw,720px,105vh)] aspect-[1184/310] select-none transition-[opacity,transform] duration-250 ${
+          dimmed ? 'opacity-25 scale-[0.98]' : 'opacity-100 scale-100'
         }`}
       >
         {/* LEFT EYE */}
@@ -576,6 +576,8 @@ export const BleedingEyes: React.FC<BleedingEyesProps> = ({
           <img
             src="/assets/sclera.png"
             alt=""
+            width={440}
+            height={240}
             draggable={false}
             className="h-full w-full object-cover brightness-95 contrast-105"
           />
@@ -584,6 +586,8 @@ export const BleedingEyes: React.FC<BleedingEyesProps> = ({
               ref={leftPupilRef}
               src="/assets/iris-pupil.png"
               alt=""
+              width={220}
+              height={220}
               draggable={false}
               className="w-[46%] aspect-square object-contain will-change-transform drop-shadow-[0_0_8px_rgba(0,0,0,0.85)]"
             />
@@ -610,6 +614,8 @@ export const BleedingEyes: React.FC<BleedingEyesProps> = ({
           <img
             src="/assets/sclera.png"
             alt=""
+            width={440}
+            height={240}
             draggable={false}
             className="h-full w-full object-cover brightness-95 contrast-105 -scale-x-100"
           />
@@ -618,6 +624,8 @@ export const BleedingEyes: React.FC<BleedingEyesProps> = ({
               ref={rightPupilRef}
               src="/assets/iris-pupil.png"
               alt=""
+              width={220}
+              height={220}
               draggable={false}
               className="w-[46%] aspect-square object-contain will-change-transform drop-shadow-[0_0_8px_rgba(0,0,0,0.85)]"
             />
@@ -635,6 +643,8 @@ export const BleedingEyes: React.FC<BleedingEyesProps> = ({
         <img
           src="/assets/eyes-overlay.png"
           alt="WRATHXBT bleeding eyes"
+          width={1184}
+          height={310}
           draggable={false}
           className="pointer-events-none relative z-10 h-full w-full object-contain"
         />
