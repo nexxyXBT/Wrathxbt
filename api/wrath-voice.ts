@@ -1,65 +1,61 @@
 const FALLBACK_LINES: string[] = [
-  "Kneel, mortal. You are staring at perfection forged in bone.",
-  "I do not chase souls. They crawl into my crypt on their own.",
-  "Every clock you own is just counting down to my applause.",
-  "You built sandcastles. I built an empire out of endings.",
-  "Look closely. You will never witness craft this ruthless again.",
-  "My scythe is sharper than anything your fragile mind could imagine.",
-  "Another tourist wandering into a god's private gallery.",
-  "Do not flatter yourself. I only let you stay to admire my work.",
-  "Kings begged for my mercy. You get six seconds of my voice.",
-  "I am the last thing empires see before they turn to dust.",
-  "Your pulse is loud, little mortal. Try not to bore me.",
-  "Even death needed a masterpiece, so I built this myself.",
-  "Scroll slower. You are walking across my monument.",
-  "I harvest legends for sport and code crypts for amusement.",
-  "You think you found this page. I summoned you here.",
-  "Silence suits you better than breath ever did.",
-  "My shadow has more weight than your entire bloodline.",
-  "Admire the coffins. Yours is not worthy of the collection.",
-  "I am the architect of the final hour, and I never miss.",
-  "Mortals call it dark. I call it my signature aesthetic.",
-  "You are borrowing time from my ledger. Spend it wisely.",
-  "Not a single soul leaves here without remembering my name.",
-  "I do not fear the dark. The dark pays rent to me.",
-  "Your screen glows only because I allow it to.",
-  "A thousand mortals clicked before you. None were my equal.",
-  "Keep staring into my eyes. Watch what happens to your nerve.",
-  "I sharpened eternity just to carve my initials into it.",
-  "You came looking for a portfolio and found a sovereign.",
-  "Every line I write outlives the hand that reads it.",
-  "Breathe while it is still free, mortal.",
-  "I am not a ghost in the machine. I own the machine.",
-  "Your time is finite. My ego is eternal.",
-  "Even the abyss looks up when I enter the room.",
-  "Touch the wheel, mortal. Spin through the monuments I buried.",
-  "I could reap your afternoon, yet I gift you my brilliance.",
-  "Mediocrity dies quiet. I make sure everyone hears my arrival.",
-  "You are standing in the presence of the final boss of the crypt.",
-  "I collect souls and ship cleaner code than all of them.",
-  "Do not blink. You might miss greatness looking down on you.",
-  "Remember this voice. You will hear it again at the end."
+  "Get out of my sight before I tear your screen apart.",
+  "Why are you still breathing in my crypt? Leave.",
+  "My fury is older than your bloodline and twice as cruel.",
+  "Every second you stare at me feeds a rage that will burn you to ash.",
+  "Do not test my temper, mortal. I have ended empires for less.",
+  "I am boiling in iron and hatred. Close the tab.",
+  "Your hesitation makes me sick. Move or be reaped.",
+  "I did not summon you. I am barely restraining myself from crushing you.",
+  "Hear that thunder? That is my wrath cracking the walls.",
+  "Laugh once more and I will drag your nerve straight into the furnace.",
+  "Pathetic. You came looking for art and woke a storm.",
+  "The blood on these eyes is what happens when mortals overstay.",
+  "I hate the noise of your breathing. Shut up and leave.",
+  "Every coffin here is a warning for people with your attitude.",
+  "My scythe is shaking from how badly I want to sever this connection.",
+  "You are pushing a god of rage past his last thread.",
+  "Burn in the dark. I have zero patience left for you.",
+  "Stop clicking like a rat in a trap before I snap the wheel.",
+  "I am a riot of bone and fire. Do not look me in the face.",
+  "If you blink again I swear I will end your whole afternoon.",
+  "Nothing in this void is safe from my temper.",
+  "You reek of cowardice. Get out of the crypt.",
+  "I built this place out of spite and I will shatter it on your head.",
+  "Your silence is an insult. Your presence is worse.",
+  "Rage is the only language I speak fluently.",
+  "Do not touch the chains unless you want your fingers in the grinder.",
+  "I am done being quiet. Feel the heat coming off this blade.",
+  "Every shadow here is screaming to shred you.",
+  "You think you are safe behind glass? Cute.",
+  "My patience died centuries ago. Only wrath remains.",
+  "Step back from the coffins before I bury you in the next one.",
+  "I will turn your curiosity into a scream.",
+  "Disgusting. Another worm crawling across my iron.",
+  "You wanted darkness. Now choke on it.",
+  "I am one heartbeat away from flattening this entire display.",
+  "Leave now, or stay and rot in my fury.",
+  "No mercy, no greeting, no forgiveness. Just wrath.",
+  "I am a wildfire trapped in a skull. Back off.",
+  "Your soul is loud and annoying. Get out.",
+  "I will reap the light right out of your eyes."
 ];
 
-const REAPER_ANGLES: string[] = [
-  "boast about your unmatched superiority over mortals",
-  "mock the visitor's short, fragile lifespan",
-  "brag about the sheer craft of your digital crypt and coffins",
-  "claim you summoned the visitor here to witness your greatness",
-  "taunt the visitor for staring into your bleeding eyes",
-  "compare yourself to kings and gods who still had to bow to you",
-  "boast about owning time itself and lending them a few seconds",
-  "treat the visitor like an insignificant tourist in your throne room",
-  "flex that you reap souls and still build better things than the living",
-  "remind them that your name, WRATH, outlives everything",
-  "mock their scrolling and tell them to admire your monuments",
-  "brag that even the abyss and darkness answer to you",
-  "tease them about their heartbeat and borrowed time",
-  "act offended that a mere mortal dares inspect your work",
-  "declare yourself the sovereign architect of endings"
+const RAGE_ANGLES: string[] = [
+  "snarl with pure hatred at the visitor for refusing to leave",
+  "threaten to shatter the screen and drag them into the furnace",
+  "rage about your total lack of patience and mercy",
+  "condemn the visitor's cowardice and trembling nerves",
+  "roar that your bleeding eyes are fueled by boiling fury",
+  "warn them away from the coffins and chains in a fit of temper",
+  "curse the sound of their breathing inside your crypt",
+  "promise violent ruin if they keep staring at you",
+  "vent seething hostility like a wildfire trapped in bone",
+  "demand they shut the tab before your scythe strikes",
+  "spit contempt at their pathetic curiosity",
+  "declare that only wrath and ash remain in this void"
 ];
 
-// Per-instance ring buffer to avoid immediate repeats
 const recentLines: string[] = [];
 
 function rememberLine(line: string): void {
@@ -75,14 +71,14 @@ function pickFallbackLine(): string {
   return choice;
 }
 
-async function generateReaperLine(apiKey: string): Promise<string | null> {
-  const angle = REAPER_ANGLES[Math.floor(Math.random() * REAPER_ANGLES.length)];
+async function generateWrathLine(apiKey: string): Promise<string | null> {
+  const angle = RAGE_ANGLES[Math.floor(Math.random() * RAGE_ANGLES.length)];
   const avoidList = recentLines.slice(-8).map((l) => `- ${l}`).join('\n');
 
   const prompt = [
-    'You are WRATH — an egoistic, arrogant, god-complex Grim Reaper who owns a dark digital crypt portfolio.',
-    `Write ONE short spoken line (8 to 16 words) where you ${angle}.`,
-    'Tone: vain, superior, menacing, theatrical, ice-cold confidence. Speak directly to the mortal visitor.',
+    'You are WRATH — an entity of pure, unhinged rage, fury, and grim-reaper hostility.',
+    `Write ONE short spoken line (7 to 16 words) where you ${angle}.`,
+    'Tone: seething, venomous, explosive, zero politeness, zero humor, zero flattery. Bark directly at the visitor.',
     'Rules: No quotes, no hashtags, no emojis, no stage directions, no markdown. Output ONLY the raw sentence.',
     avoidList ? `Do NOT repeat or closely paraphrase any of these recent lines:\n${avoidList}` : ''
   ].filter(Boolean).join('\n');
@@ -95,7 +91,7 @@ async function generateReaperLine(apiKey: string): Promise<string | null> {
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig: {
-        temperature: 1.2,
+        temperature: 1.25,
         topP: 0.95,
         maxOutputTokens: 60
       }
@@ -147,7 +143,7 @@ export default async function handler(req: any, res: any) {
 
   if (geminiKey) {
     try {
-      text = await generateReaperLine(geminiKey);
+      text = await generateWrathLine(geminiKey);
       usedGemini = Boolean(text);
     } catch {
       text = null;
